@@ -22,6 +22,7 @@ import re
 import urllib.parse
 import xml.etree.ElementTree as ET
 from pathlib import Path
+from zoneinfo import ZoneInfo
 
 import requests
 
@@ -84,7 +85,7 @@ def pruefe_mitglieder(aktuell: dict[str, dict[str, str]], ordner: Path) -> list[
     log_pfad = ordner / "aenderungen.json"
     vorher = _lies(snap_pfad, {})
     log = _lies(log_pfad, [])
-    heute = dt.date.today().isoformat()
+    heute = dt.datetime.now(ZoneInfo("Europe/Berlin")).date().isoformat()
     neu = []
 
     for idx, mitglieder in aktuell.items():
@@ -173,7 +174,7 @@ def pruefe_meldungen(ordner: Path) -> list[dict]:
 def schreibe_seite(ordner: Path):
     log = _lies(ordner / "aenderungen.json", [])
     meld = _lies(ordner / "meldungen.json", [])
-    stand = dt.datetime.now().strftime("%d.%m.%Y %H:%M")
+    stand = dt.datetime.now(ZoneInfo("Europe/Berlin")).strftime("%d.%m.%Y %H:%M")
 
     def zeile_log(a):
         farbe = "ok" if a["art"] == "aufgenommen" else "no"

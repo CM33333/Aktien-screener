@@ -23,6 +23,9 @@ import io
 import json
 import sys
 from pathlib import Path
+from zoneinfo import ZoneInfo
+
+BERLIN = ZoneInfo("Europe/Berlin")
 
 import pandas as pd
 import requests
@@ -66,31 +69,64 @@ def _finde_tabelle(tabellen, spalten_kandidaten, min_zeilen):
 
 def _name_spalte(t):
     for c in t.columns:
-        if str(c).strip() in ("Security", "Company", "Name"):
+        if str(c).strip() in ("Security", "Company", "Name", "Unternehmen"):
             return c
     return None
 
 
-def _lade_index(idx: str) -> dict[str, str]:
-    """Gibt {ticker (Yahoo-Format): name} für einen Index zurück."""
-    tabellen = _tabellen(QUELLEN[idx])
-    if idx == "S&P 500":
-        t, col = _finde_tabelle(tabellen, ["Symbol"], 400)
-    elif idx == "Nasdaq-100":
-        t, col = _finde_tabelle(tabellen, ["Ticker", "Symbol"], 90)
-    else:
-        t, col = _finde_tabelle(tabellen, ["Ticker", "Ticker symbol", "Symbol"], 35)
+def _nasdaq100_api() -> dict[str, str]:
+    """Offizielle Liste von nasdaq.com (JSON)."""
+    r = requests.get(
+        "https://api.nasdaq.com/api/quote/list-type/nasdaq100",
+        headers={**HEADERS, "Accept": "application/json, text/plain, */*",
+                 "Origin": "https://www.nasdaq.com", "Referer": "https://www.nasdaq.com/"},
+        timeout=30,
+    )
+    r.raise_for_status()
+    daten = r.json()["data"]
+    zeilen = (daten.get("data") or daten).get("rows") or []
+    erg = {str(z["symbol"]).strip().upper().replace(".", "-"): str(z.get("companyName", z["symbol"])).strip()
+           for z in zeilen if z.get("symbol")}
+    if len(erg) < 90:
+        raise RuntimeError(f"nur {len(erg)} Einträge von nasdaq.com")
+    return erg
+
+
+def _aus_wikipedia(url, ticker_spalten, min_zeilen, dax=False) -> dict[str, str]:
+    t, col = _finde_tabelle(_tabellen(url), ticker_spalten, min_zeilen)
     nc = _name_spalte(t)
     erg = {}
     for _, r in t.iterrows():
         sym = str(r[col]).strip().upper()
-        if idx == "DAX":
+        if not sym or sym == "NAN":
+            continue
+        if dax:
             if not sym.endswith(".DE"):
                 sym = sym.split(".")[0] + ".DE"
         else:
             sym = sym.replace(".", "-")  # BRK.B -> BRK-B
         erg[sym] = str(r[nc]) if nc is not None else sym
     return erg
+
+
+def _lade_index(idx: str) -> dict[str, str]:
+    """Gibt {ticker (Yahoo-Format): name} für einen Index zurück."""
+    if idx == "S&P 500":
+        return _aus_wikipedia(QUELLEN[idx], ["Symbol"], 400)
+    if idx == "DAX":
+        return _aus_wikipedia(QUELLEN[idx], ["Ticker", "Ticker symbol", "Symbol"], 35, dax=True)
+    # Nasdaq-100: mehrere Quellen nacheinander probieren
+    fehler = []
+    for quelle in (
+        _nasdaq100_api,
+        lambda: _aus_wikipedia("https://de.wikipedia.org/wiki/Nasdaq-100", ["Symbol", "Ticker", "Kürzel"], 90),
+        lambda: _aus_wikipedia(QUELLEN[idx], ["Ticker", "Symbol"], 90),
+    ):
+        try:
+            return quelle()
+        except Exception as e:
+            fehler.append(str(e)[:120])
+    raise RuntimeError(" | ".join(fehler))
 
 
 def lade_mitglieder() -> tuple[pd.DataFrame, dict[str, dict[str, str]]]:
@@ -185,17 +221,20 @@ def screene(mitglieder: pd.DataFrame, kurse: pd.DataFrame, jahr: int) -> pd.Data
 # 4) Ausgabe
 # --------------------------------------------------------------------------
 def _pct(x):
-    return "" if x is None or pd.isna(x) else f"{x*100:+.1f} %"
+    return "" if x is None or pd.isna(x) else f"{x*100:+.1f} %".replace(".", ",")
 
 
 def _num(x):
     return "" if x is None or pd.isna(x) else f"{x:,.2f}".replace(",", "X").replace(".", ",").replace("X", ".")
 
 
-def _haken(x):
-    if x is None or pd.isna(x):
-        return '<td class="na" data-v="0">–</td>'
-    return '<td class="ok" data-v="2">✔</td>' if x else '<td class="no" data-v="1">✘</td>'
+def _zelle(ok, wert):
+    """Haken/Kreuz mit Prozentwert darunter; data-v = Wert zum Sortieren."""
+    v = wert if wert is not None and pd.notna(wert) else -9
+    if ok is None or pd.isna(ok):
+        return f'<td class="na" data-v="{v}">–</td>'
+    klasse, zeichen = ("ok", "✔") if ok else ("no", "✘")
+    return f'<td class="{klasse}" data-v="{v}">{zeichen}<br><small>{_pct(wert)}</small></td>'
 
 
 def schreibe_html(df: pd.DataFrame, jahr: int, stand: str, pfad: Path):
@@ -203,68 +242,70 @@ def schreibe_html(df: pd.DataFrame, jahr: int, stand: str, pfad: Path):
     zeilen = []
     for _, r in df.iterrows():
         idx = html.escape(r["index"])
+        kurs = _num(r.kurs)
+        waehrung = "€" if str(r.ticker).endswith(".DE") else "$"
         zeilen.append(
             f'<tr data-idx="{idx}" data-alle="{int(r.alle3)}">'
-            f'<td><b>{html.escape(r.ticker)}</b><br><small>{html.escape(r["name"])}</small></td>'
-            f'<td><small>{idx}</small></td>'
-            f'<td data-v="{r.kurs if pd.notna(r.kurs) else 0}">{_num(r.kurs)}</td>'
-            f'{_haken(r.b1)}<td data-v="{r.abst_sma if pd.notna(r.abst_sma) else -9}">{_pct(r.abst_sma)}</td>'
-            f'{_haken(r.b2)}<td data-v="{r.ytd if pd.notna(r.ytd) else -9}">{_pct(r.ytd)}</td>'
-            f'{_haken(r.b3)}<td data-v="{r.erste5 if pd.notna(r.erste5) else -9}">{_pct(r.erste5)}</td>'
+            f'<td data-v="{html.escape(r.ticker)}"><b>{html.escape(r.ticker)}</b> <span class="k">{kurs} {waehrung if kurs else ""}</span>'
+            f'<br><small>{html.escape(r["name"])}</small><br><small class="i">{idx}</small></td>'
+            f'{_zelle(r.b1, r.abst_sma)}{_zelle(r.b2, r.ytd)}{_zelle(r.b3, r.erste5)}'
             "</tr>"
         )
     seite = f"""<!DOCTYPE html>
 <html lang="de"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Aktien-Screener {stand}</title>
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Screener">
+<title>Aktien-Screener</title>
 <style>
  body{{font-family:-apple-system,Segoe UI,Roboto,sans-serif;margin:0;padding:12px;background:#f6f7f9;color:#1a1a1a}}
- h1{{font-size:1.25rem;margin:0 0 4px}} .meta{{color:#666;font-size:.85rem;margin-bottom:12px}}
- .filter{{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}}
- .filter button{{border:1px solid #ccc;background:#fff;border-radius:16px;padding:6px 12px;font-size:.9rem}}
+ h1{{font-size:1.2rem;margin:0 0 4px}} .meta{{color:#666;font-size:.85rem;margin-bottom:12px}}
+ .filter{{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px}}
+ .filter button{{border:1px solid #ccc;background:#fff;border-radius:16px;padding:6px 12px;font-size:.9rem;color:#1a1a1a}}
  .filter button.aktiv{{background:#1a73e8;color:#fff;border-color:#1a73e8}}
- .wrap{{overflow-x:auto;background:#fff;border-radius:8px;box-shadow:0 1px 3px #0002}}
- table{{border-collapse:collapse;width:100%;font-size:.88rem}}
- th,td{{padding:7px 8px;border-bottom:1px solid #eee;text-align:right;white-space:nowrap}}
- th:first-child,td:first-child,th:nth-child(2),td:nth-child(2){{text-align:left}}
- th{{background:#fafafa;cursor:pointer;position:sticky;top:0;font-weight:600}}
- small{{color:#777}} .ok{{color:#0a8a2e;font-weight:700;text-align:center}}
- .no{{color:#c62828;text-align:center}} .na{{color:#aaa;text-align:center}}
- tr[data-alle="1"]{{background:#eefaf1}}
+ .wrap{{background:#fff;border-radius:8px;box-shadow:0 1px 3px #0002}}
+ table{{border-collapse:collapse;width:100%;font-size:.9rem;table-layout:fixed}}
+ th,td{{padding:8px 6px;border-bottom:1px solid #eee;vertical-align:middle}}
+ th:first-child,td:first-child{{width:46%;text-align:left;word-wrap:break-word}}
+ th{{background:#fafafa;cursor:pointer;position:sticky;top:0;font-weight:600;font-size:.8rem;text-align:center}}
+ td{{text-align:center}} small{{color:#777;font-weight:400}} .i{{color:#1a73e8;font-size:.72rem}}
+ .k{{color:#444;font-size:.82rem;white-space:nowrap}}
+ .ok{{color:#0a8a2e;font-weight:700}} .no{{color:#c62828;font-weight:700}} .na{{color:#aaa}}
+ tr[data-alle="1"]{{background:#f0faf3}}
+ #anz{{font-size:.85rem;color:#444;margin:4px 0 8px}}
 </style></head><body>
-<h1>Aktien-Screener: S&amp;P 500 · Nasdaq-100 · DAX</h1>
-<div class="meta">Stand: {stand} · {n_alle} von {len(df)} Aktien erfüllen alle 3 Bedingungen · <a href="aenderungen.html">Indexänderungen →</a></div>
+<h1>Aktien-Screener</h1>
+<div class="meta">S&amp;P 500 · Nasdaq-100 · DAX · Stand {stand}<br>{n_alle} von {len(df)} Aktien erfüllen alle 3 Bedingungen · <a href="aenderungen.html">Indexänderungen →</a></div>
 <div class="filter" id="f-alle">
  <button data-v="1" class="aktiv">Nur alle 3 ✔</button><button data-v="0">Alle Aktien</button>
 </div>
 <div class="filter" id="f-idx">
- <button data-v="" class="aktiv">Alle Indizes</button><button data-v="S&amp;P 500">S&amp;P 500</button>
+ <button data-v="" class="aktiv">Alle</button><button data-v="S&amp;P 500">S&amp;P 500</button>
  <button data-v="Nasdaq-100">Nasdaq-100</button><button data-v="DAX">DAX</button>
 </div>
+<div id="anz"></div>
 <div class="wrap"><table id="t"><thead><tr>
- <th>Aktie</th><th>Index</th><th>Kurs</th>
- <th title="Schlusskurs über 200-Tage-Linie">&gt;200T</th><th>Abst. 200T</th>
- <th title="Schlusskurs über Vorjahresschluss">&gt;Vorjahr</th><th>YTD</th>
- <th title="5. Handelstag {jahr} über Vorjahresschluss">5 Tage</th><th>Erste 5T</th>
+ <th>Aktie</th><th>200 T</th><th>Vorjahr</th><th>5 Tage</th>
 </tr></thead><tbody>
 {''.join(zeilen)}
 </tbody></table></div>
-<p class="meta">Vorjahresschluss = letzter Handelstag {jahr-1}. „5 Tage“ = Schlusskurs am 5. Handelstag {jahr} gegenüber Vorjahresschluss.
-Kurse in Börsenwährung (USD bzw. EUR), nicht dividendenbereinigt. Daten: Yahoo Finance. Keine Anlageberatung.</p>
+<p class="meta">Prozentwerte: Abstand zur 200‑Tage‑Linie · Entwicklung seit Vorjahresschluss (letzter Handelstag {jahr-1}) ·
+Entwicklung bis zum 5. Handelstag {jahr}. Tippen auf eine Spaltenüberschrift sortiert. Kurse in USD bzw. EUR, nicht dividendenbereinigt.
+Daten: Yahoo Finance. Keine Anlageberatung.</p>
 <script>
  const st={{alle:"1",idx:""}};
- function zeige(){{document.querySelectorAll("#t tbody tr").forEach(tr=>{{
+ function zeige(){{let n=0;document.querySelectorAll("#t tbody tr").forEach(tr=>{{
    const ok=(st.alle==="0"||tr.dataset.alle==="1")&&(!st.idx||tr.dataset.idx.split(", ").includes(st.idx));
-   tr.style.display=ok?"":"none";}});}}
+   tr.style.display=ok?"":"none"; if(ok)n++;}});
+   document.getElementById("anz").textContent=n+" Aktien angezeigt";}}
  [["f-alle","alle"],["f-idx","idx"]].forEach(([id,k])=>document.querySelectorAll("#"+id+" button").forEach(b=>b.onclick=()=>{{
    document.querySelectorAll("#"+id+" button").forEach(x=>x.classList.remove("aktiv"));b.classList.add("aktiv");st[k]=b.dataset.v;zeige();}}));
- document.querySelectorAll("#t th").forEach((th,i)=>{{let asc=false;th.onclick=()=>{{asc=!asc;
+ document.querySelectorAll("#t th").forEach((th,i)=>{{let asc=i===0;th.onclick=()=>{{
    const tb=document.querySelector("#t tbody");const rows=[...tb.rows];
-   rows.sort((a,b)=>{{const x=a.cells[i],y=b.cells[i];
-     const vx=x.dataset.v??x.innerText,vy=y.dataset.v??y.innerText;
+   rows.sort((a,b)=>{{const vx=a.cells[i].dataset.v,vy=b.cells[i].dataset.v;
      const nx=parseFloat(vx),ny=parseFloat(vy);
      const c=(!isNaN(nx)&&!isNaN(ny))?nx-ny:String(vx).localeCompare(vy);return asc?c:-c;}});
-   rows.forEach(r=>tb.appendChild(r));}};}});
+   rows.forEach(r=>tb.appendChild(r));asc=!asc;}};}});
  zeige();
 </script></body></html>"""
     pfad.write_text(seite, encoding="utf-8")
@@ -292,7 +333,7 @@ def main():
         print(f"Fertig: {len(neu)} neue Meldung(en).")
         return
 
-    heute = dt.date.today()
+    heute = dt.datetime.now(BERLIN).date()
     jahr = heute.year
     print("Lade Index-Mitglieder ...")
     mitglieder, je_index = lade_mitglieder()
@@ -311,7 +352,7 @@ def main():
     if fehlend:
         print(f"  Keine Kurse für {len(fehlend)} Ticker: {', '.join(fehlend[:20])}")
 
-    stand = dt.datetime.now().strftime("%d.%m.%Y %H:%M")
+    stand = dt.datetime.now(BERLIN).strftime("%d.%m.%Y %H:%M")
     schreibe_html(df, jahr, stand, AUSGABE / "index.html")
     schreibe_csv(df, AUSGABE / "ergebnis.csv")
     print(f"Fertig: {int(df.alle3.sum())} von {len(df)} Aktien erfüllen alle 3 Bedingungen.")
