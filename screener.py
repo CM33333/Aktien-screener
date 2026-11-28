@@ -218,6 +218,37 @@ def screene(mitglieder: pd.DataFrame, kurse: pd.DataFrame, jahr: int) -> pd.Data
 
 
 # --------------------------------------------------------------------------
+# Verlauf: Welche Aktien sind seit dem letzten Börsentag neu dabei?
+# --------------------------------------------------------------------------
+def vergleiche_mit_vortag(df: pd.DataFrame, ordner: Path) -> dict:
+    """
+    Speichert je Kursdatum die Ticker mit allen 3 Haken (docs/verlauf.json)
+    und vergleicht mit dem letzten früheren Börsentag.
+    Mehrere Läufe am selben Tag überschreiben nur den Eintrag dieses Tages.
+    """
+    pfad = ordner / "verlauf.json"
+    try:
+        verlauf = json.loads(pfad.read_text(encoding="utf-8"))
+    except (FileNotFoundError, json.JSONDecodeError):
+        verlauf = {}
+    daten = df["datum"].dropna()
+    if daten.empty:
+        return {"neu": set(), "raus": set(), "vortag": None}
+    stichtag = max(daten).isoformat()
+    heute = sorted(df.loc[df.alle3, "ticker"].tolist())
+    verlauf[stichtag] = heute
+    verlauf = dict(sorted(verlauf.items())[-60:])  # ca. 3 Monate aufheben
+    pfad.write_text(json.dumps(verlauf, ensure_ascii=False, indent=1), encoding="utf-8")
+
+    frueher = [d for d in verlauf if d < stichtag]
+    if not frueher:
+        return {"neu": set(), "raus": set(), "vortag": None}
+    vortag = frueher[-1]
+    alt = set(verlauf[vortag])
+    return {"neu": set(heute) - alt, "raus": alt - set(heute), "vortag": vortag}
+
+
+# --------------------------------------------------------------------------
 # 4) Ausgabe
 # --------------------------------------------------------------------------
 def _pct(x):
@@ -232,21 +263,37 @@ def _zelle(ok, wert):
     """Haken/Kreuz mit Prozentwert darunter; data-v = Wert zum Sortieren."""
     v = wert if wert is not None and pd.notna(wert) else -9
     if ok is None or pd.isna(ok):
-        return f'<td class="na" data-v="{v}">–</td>'
-    klasse, zeichen = ("ok", "✔") if ok else ("no", "✘")
-    return f'<td class="{klasse}" data-v="{v}">{zeichen}<br><small>{_pct(wert)}</small></td>'
+        return f'<td data-v="{v}"><span class="b na">–</span></td>'
+    klasse, zeichen = ("ok", "✓") if ok else ("no", "✕")
+    return f'<td data-v="{v}"><span class="b {klasse}">{zeichen}</span><br><small>{_pct(wert)}</small></td>'
 
 
-def schreibe_html(df: pd.DataFrame, jahr: int, stand: str, pfad: Path):
+def schreibe_html(df: pd.DataFrame, jahr: int, stand: str, pfad: Path, vgl: dict | None = None):
+    vgl = vgl or {"neu": set(), "raus": set(), "vortag": None}
     n_alle = int(df["alle3"].sum())
+    namen = dict(zip(df.ticker, df.name))
+
+    def liste(ticker):
+        return ", ".join(f"<b>{html.escape(t)}</b> <small>{html.escape(namen.get(t, ''))}</small>"
+                         for t in sorted(ticker)) or "<small>keine</small>"
+
+    if vgl["vortag"]:
+        vt = dt.date.fromisoformat(vgl["vortag"]).strftime("%d.%m.%Y")
+        kasten = (f'<div class="neu-box"><div><span class="tag">NEU</span> Seit {vt} neu mit allen 3 Haken '
+                  f'({len(vgl["neu"])}):<br>{liste(vgl["neu"])}</div>'
+                  f'<div style="margin-top:8px"><span class="tag raus">RAUS</span> Seit {vt} nicht mehr dabei '
+                  f'({len(vgl["raus"])}):<br>{liste(vgl["raus"])}</div></div>')
+    else:
+        kasten = ('<div class="neu-box"><small>Neuzugänge werden ab dem nächsten Börsentag angezeigt '
+                  '(Vergleich mit dem Vortag).</small></div>')
     zeilen = []
     for _, r in df.iterrows():
         idx = html.escape(r["index"])
         kurs = _num(r.kurs)
         waehrung = "€" if str(r.ticker).endswith(".DE") else "$"
         zeilen.append(
-            f'<tr data-idx="{idx}" data-alle="{int(r.alle3)}">'
-            f'<td data-v="{html.escape(r.ticker)}"><b>{html.escape(r.ticker)}</b> <span class="k">{kurs} {waehrung if kurs else ""}</span>'
+            f'<tr data-idx="{idx}" data-alle="{int(r.alle3)}" data-neu="{int(r.ticker in vgl["neu"])}">'
+            f'<td data-v="{html.escape(r.ticker)}"><b>{html.escape(r.ticker)}</b>{' <span class="tag">NEU</span>' if r.ticker in vgl["neu"] else ''} <span class="k">{kurs} {waehrung if kurs else ""}</span>'
             f'<br><small>{html.escape(r["name"])}</small><br><small class="i">{idx}</small></td>'
             f'{_zelle(r.b1, r.abst_sma)}{_zelle(r.b2, r.ytd)}{_zelle(r.b3, r.erste5)}'
             "</tr>"
@@ -270,14 +317,19 @@ def schreibe_html(df: pd.DataFrame, jahr: int, stand: str, pfad: Path):
  th{{background:#fafafa;cursor:pointer;position:sticky;top:0;font-weight:600;font-size:.8rem;text-align:center}}
  td{{text-align:center}} small{{color:#777;font-weight:400}} .i{{color:#1a73e8;font-size:.72rem}}
  .k{{color:#444;font-size:.82rem;white-space:nowrap}}
- .ok{{color:#0a8a2e;font-weight:700}} .no{{color:#c62828;font-weight:700}} .na{{color:#aaa}}
+ .b{{display:inline-block;width:22px;height:22px;line-height:22px;border-radius:50%;color:#fff;font-weight:700;font-size:.85rem}}
+ .b.ok{{background:#1e9e45}} .b.no{{background:#d93025}} .b.na{{background:#ddd;color:#777}}
+ .tag{{display:inline-block;background:#1a73e8;color:#fff;font-size:.65rem;font-weight:700;padding:2px 6px;border-radius:8px;vertical-align:middle}}
+ .tag.raus{{background:#888}}
+ .neu-box{{background:#fff;border-left:4px solid #1a73e8;border-radius:8px;padding:10px 12px;margin-bottom:12px;font-size:.88rem;line-height:1.5;box-shadow:0 1px 3px #0002}}
  tr[data-alle="1"]{{background:#f0faf3}}
  #anz{{font-size:.85rem;color:#444;margin:4px 0 8px}}
 </style></head><body>
 <h1>Aktien-Screener</h1>
 <div class="meta">S&amp;P 500 · Nasdaq-100 · DAX · Stand {stand}<br>{n_alle} von {len(df)} Aktien erfüllen alle 3 Bedingungen · <a href="aenderungen.html">Indexänderungen →</a></div>
+{kasten}
 <div class="filter" id="f-alle">
- <button data-v="1" class="aktiv">Nur alle 3 ✔</button><button data-v="0">Alle Aktien</button>
+ <button data-v="1" class="aktiv">Alle 3 erfüllt</button><button data-v="neu">Nur neue</button><button data-v="0">Alle Aktien</button>
 </div>
 <div class="filter" id="f-idx">
  <button data-v="" class="aktiv">Alle</button><button data-v="S&amp;P 500">S&amp;P 500</button>
@@ -295,7 +347,7 @@ Daten: Yahoo Finance. Keine Anlageberatung.</p>
 <script>
  const st={{alle:"1",idx:""}};
  function zeige(){{let n=0;document.querySelectorAll("#t tbody tr").forEach(tr=>{{
-   const ok=(st.alle==="0"||tr.dataset.alle==="1")&&(!st.idx||tr.dataset.idx.split(", ").includes(st.idx));
+   const ok=(st.alle==="0"||(st.alle==="neu"?tr.dataset.neu==="1":tr.dataset.alle==="1"))&&(!st.idx||tr.dataset.idx.split(", ").includes(st.idx));
    tr.style.display=ok?"":"none"; if(ok)n++;}});
    document.getElementById("anz").textContent=n+" Aktien angezeigt";}}
  [["f-alle","alle"],["f-idx","idx"]].forEach(([id,k])=>document.querySelectorAll("#"+id+" button").forEach(b=>b.onclick=()=>{{
@@ -352,8 +404,18 @@ def main():
     if fehlend:
         print(f"  Keine Kurse für {len(fehlend)} Ticker: {', '.join(fehlend[:20])}")
 
+    vgl = vergleiche_mit_vortag(df, AUSGABE)
+    if vgl["vortag"] and (vgl["neu"] or vgl["raus"]):
+        namen = dict(zip(df.ticker, df.name))
+        teile = []
+        if vgl["neu"]:
+            teile.append("NEU: " + ", ".join(f"{t} ({namen.get(t, '')})" for t in sorted(vgl["neu"])))
+        if vgl["raus"]:
+            teile.append("RAUS: " + ", ".join(sorted(vgl["raus"])))
+        ia.benachrichtige(f"Screener: {len(vgl['neu'])} neu, {len(vgl['raus'])} raus", "\n\n".join(teile))
+
     stand = dt.datetime.now(BERLIN).strftime("%d.%m.%Y %H:%M")
-    schreibe_html(df, jahr, stand, AUSGABE / "index.html")
+    schreibe_html(df, jahr, stand, AUSGABE / "index.html", vgl)
     schreibe_csv(df, AUSGABE / "ergebnis.csv")
     print(f"Fertig: {int(df.alle3.sum())} von {len(df)} Aktien erfüllen alle 3 Bedingungen.")
     print(f"Ergebnis: {(AUSGABE / 'index.html').resolve()}")
