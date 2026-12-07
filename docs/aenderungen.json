@@ -1,0 +1,30 @@
+[
+ {
+  "datum": "2026-12-08",
+  "index": "S&P 500",
+  "art": "aufgenommen",
+  "ticker": "RKT",
+  "name": "Rocket Companies"
+ },
+ {
+  "datum": "2026-12-08",
+  "index": "S&P 500",
+  "art": "aufgenommen",
+  "ticker": "SN",
+  "name": "SharkNinja"
+ },
+ {
+  "datum": "2026-12-08",
+  "index": "S&P 500",
+  "art": "entfernt",
+  "ticker": "AES",
+  "name": "AES Corporation"
+ },
+ {
+  "datum": "2026-12-08",
+  "index": "S&P 500",
+  "art": "entfernt",
+  "ticker": "TECH",
+  "name": "Bio-Techne"
+ }
+]
