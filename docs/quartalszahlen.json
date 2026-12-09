@@ -1500,8 +1500,8 @@
   "abgerufen": "2026-12-09"
  },
  "AVGO": {
-  "datum": "2026-12-09",
-  "abgerufen": "2026-12-09"
+  "datum": null,
+  "abgerufen": "2026-12-10"
  },
  "NWSA": {
   "datum": "2027-02-04",
@@ -2024,8 +2024,8 @@
   "abgerufen": "2026-12-09"
  },
  "CRM": {
-  "datum": null,
-  "abgerufen": "2026-12-03"
+  "datum": "2027-02-24",
+  "abgerufen": "2026-12-10"
  },
  "GIS": {
   "datum": "2026-12-17",
@@ -2108,8 +2108,8 @@
   "abgerufen": "2026-12-09"
  },
  "ADBE": {
-  "datum": "2026-12-09",
-  "abgerufen": "2026-12-09"
+  "datum": null,
+  "abgerufen": "2026-12-10"
  },
  "APP": {
   "datum": "2027-02-10",
