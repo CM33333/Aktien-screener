@@ -320,8 +320,8 @@
   "abgerufen": "2026-12-09"
  },
  "COST": {
-  "datum": "2026-12-10",
-  "abgerufen": "2026-12-09"
+  "datum": null,
+  "abgerufen": "2026-12-11"
  },
  "NTRS": {
   "datum": "2027-01-21",
@@ -448,8 +448,8 @@
   "abgerufen": "2026-12-09"
  },
  "VEEV": {
-  "datum": null,
-  "abgerufen": "2026-12-04"
+  "datum": "2027-03-10",
+  "abgerufen": "2026-12-11"
  },
  "ED": {
   "datum": "2027-02-18",
@@ -680,8 +680,8 @@
   "abgerufen": "2026-12-09"
  },
  "ULTA": {
-  "datum": null,
-  "abgerufen": "2026-12-04"
+  "datum": "2027-03-11",
+  "abgerufen": "2026-12-11"
  },
  "ES": {
   "datum": "2027-02-11",
@@ -752,8 +752,8 @@
   "abgerufen": "2026-12-09"
  },
  "DG": {
-  "datum": null,
-  "abgerufen": "2026-12-04"
+  "datum": "2027-03-11",
+  "abgerufen": "2026-12-11"
  },
  "GPC": {
   "datum": "2027-02-16",
@@ -1000,8 +1000,8 @@
   "abgerufen": "2026-12-09"
  },
  "CIEN": {
-  "datum": "2026-12-10",
-  "abgerufen": "2026-12-09"
+  "datum": null,
+  "abgerufen": "2026-12-11"
  },
  "KLAC": {
   "datum": "2027-01-28",
@@ -1232,8 +1232,8 @@
   "abgerufen": "2026-12-09"
  },
  "BF-B": {
-  "datum": null,
-  "abgerufen": "2026-12-04"
+  "datum": "2027-03-03",
+  "abgerufen": "2026-12-11"
  },
  "DLR": {
   "datum": "2027-02-11",
@@ -1312,8 +1312,8 @@
   "abgerufen": "2026-12-09"
  },
  "KR": {
-  "datum": null,
-  "abgerufen": "2026-12-04"
+  "datum": "2027-03-04",
+  "abgerufen": "2026-12-11"
  },
  "SIE.DE": {
   "datum": "2027-02-11",
@@ -1688,8 +1688,8 @@
   "abgerufen": "2026-12-09"
  },
  "HRL": {
-  "datum": null,
-  "abgerufen": "2026-12-04"
+  "datum": "2027-02-25",
+  "abgerufen": "2026-12-11"
  },
  "SCHW": {
   "datum": "2027-01-21",
@@ -2044,8 +2044,8 @@
   "abgerufen": "2026-12-09"
  },
  "COO": {
-  "datum": null,
-  "abgerufen": "2026-12-04"
+  "datum": "2027-03-11",
+  "abgerufen": "2026-12-11"
  },
  "VNA.DE": {
   "datum": "2027-03-05",
