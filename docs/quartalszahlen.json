@@ -1164,8 +1164,8 @@
   "abgerufen": "2026-12-16"
  },
  "JBL": {
-  "datum": "2026-12-16",
-  "abgerufen": "2026-12-16"
+  "datum": "2027-03-17",
+  "abgerufen": "2026-12-17"
  },
  "AFL": {
   "datum": "2027-02-03",
@@ -1500,8 +1500,8 @@
   "abgerufen": "2026-12-16"
  },
  "AVGO": {
-  "datum": null,
-  "abgerufen": "2026-12-10"
+  "datum": "2027-03-03",
+  "abgerufen": "2026-12-17"
  },
  "NWSA": {
   "datum": "2027-02-04",
@@ -1984,8 +1984,8 @@
   "abgerufen": "2026-12-16"
  },
  "LEN": {
-  "datum": "2026-12-16",
-  "abgerufen": "2026-12-16"
+  "datum": "2027-03-11",
+  "abgerufen": "2026-12-17"
  },
  "CPRT": {
   "datum": "2027-02-18",
@@ -2025,7 +2025,7 @@
  },
  "CRM": {
   "datum": "2027-02-24",
-  "abgerufen": "2026-12-10"
+  "abgerufen": "2026-12-17"
  },
  "GIS": {
   "datum": "2026-12-17",
@@ -2108,8 +2108,8 @@
   "abgerufen": "2026-12-16"
  },
  "ADBE": {
-  "datum": null,
-  "abgerufen": "2026-12-10"
+  "datum": "2027-03-11",
+  "abgerufen": "2026-12-17"
  },
  "APP": {
   "datum": "2027-02-10",
@@ -2238,5 +2238,13 @@
  "RKT": {
   "datum": "2027-02-22",
   "abgerufen": "2026-12-15"
+ },
+ "GOOG, GOOGL": {
+  "datum": null,
+  "abgerufen": "2026-12-17"
+ },
+ "RLAB": {
+  "datum": null,
+  "abgerufen": "2026-12-17"
  }
 }

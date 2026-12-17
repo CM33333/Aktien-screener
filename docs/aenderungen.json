@@ -1,5 +1,40 @@
 [
  {
+  "datum": "2026-12-17",
+  "index": "Nasdaq-100",
+  "art": "aufgenommen",
+  "ticker": "GOOG, GOOGL",
+  "name": "GOOG, GOOGL"
+ },
+ {
+  "datum": "2026-12-17",
+  "index": "Nasdaq-100",
+  "art": "aufgenommen",
+  "ticker": "RLAB",
+  "name": "RLAB"
+ },
+ {
+  "datum": "2026-12-17",
+  "index": "Nasdaq-100",
+  "art": "entfernt",
+  "ticker": "GOOG",
+  "name": "Alphabet Inc. Class C Capital Stock"
+ },
+ {
+  "datum": "2026-12-17",
+  "index": "Nasdaq-100",
+  "art": "entfernt",
+  "ticker": "GOOGL",
+  "name": "Alphabet Inc. Class A Common Stock"
+ },
+ {
+  "datum": "2026-12-17",
+  "index": "Nasdaq-100",
+  "art": "entfernt",
+  "ticker": "RKLB",
+  "name": "Rocket Lab Corporation Common Stock"
+ },
+ {
   "datum": "2026-12-08",
   "index": "S&P 500",
   "art": "aufgenommen",
