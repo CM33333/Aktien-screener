@@ -2156,8 +2156,8 @@
   "abgerufen": "2026-12-16"
  },
  "ORCL": {
-  "datum": null,
-  "abgerufen": "2026-12-15"
+  "datum": "2027-03-11",
+  "abgerufen": "2026-12-22"
  },
  "NKE": {
   "datum": "2027-03-30",
@@ -2233,11 +2233,11 @@
  },
  "SN": {
   "datum": "2027-02-10",
-  "abgerufen": "2026-12-15"
+  "abgerufen": "2026-12-22"
  },
  "RKT": {
   "datum": "2027-02-22",
-  "abgerufen": "2026-12-15"
+  "abgerufen": "2026-12-22"
  },
  "GOOG, GOOGL": {
   "datum": null,
@@ -2246,5 +2246,13 @@
  "RLAB": {
   "datum": null,
   "abgerufen": "2026-12-17"
+ },
+ "MDLN": {
+  "datum": "2027-02-24",
+  "abgerufen": "2026-12-22"
+ },
+ "ANT": {
+  "datum": null,
+  "abgerufen": "2026-12-22"
  }
 }

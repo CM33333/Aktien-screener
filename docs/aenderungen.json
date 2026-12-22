@@ -1,5 +1,75 @@
 [
  {
+  "datum": "2026-12-22",
+  "index": "Nasdaq-100",
+  "art": "aufgenommen",
+  "ticker": "ANT",
+  "name": "ANT"
+ },
+ {
+  "datum": "2026-12-22",
+  "index": "Nasdaq-100",
+  "art": "aufgenommen",
+  "ticker": "GM",
+  "name": "GM"
+ },
+ {
+  "datum": "2026-12-22",
+  "index": "Nasdaq-100",
+  "art": "aufgenommen",
+  "ticker": "HLT",
+  "name": "HLT"
+ },
+ {
+  "datum": "2026-12-22",
+  "index": "Nasdaq-100",
+  "art": "aufgenommen",
+  "ticker": "KMB",
+  "name": "KMB"
+ },
+ {
+  "datum": "2026-12-22",
+  "index": "Nasdaq-100",
+  "art": "aufgenommen",
+  "ticker": "MDLN",
+  "name": "MDLN"
+ },
+ {
+  "datum": "2026-12-22",
+  "index": "Nasdaq-100",
+  "art": "entfernt",
+  "ticker": "ALNY",
+  "name": "ALNY"
+ },
+ {
+  "datum": "2026-12-22",
+  "index": "Nasdaq-100",
+  "art": "entfernt",
+  "ticker": "CRWV",
+  "name": "CRWV"
+ },
+ {
+  "datum": "2026-12-22",
+  "index": "Nasdaq-100",
+  "art": "entfernt",
+  "ticker": "DXCM",
+  "name": "DXCM"
+ },
+ {
+  "datum": "2026-12-22",
+  "index": "Nasdaq-100",
+  "art": "entfernt",
+  "ticker": "MCHP",
+  "name": "MCHP"
+ },
+ {
+  "datum": "2026-12-22",
+  "index": "Nasdaq-100",
+  "art": "entfernt",
+  "ticker": "ODFL",
+  "name": "ODFL"
+ },
+ {
   "datum": "2026-12-17",
   "index": "Nasdaq-100",
   "art": "aufgenommen",
