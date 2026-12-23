@@ -1,5 +1,33 @@
 [
  {
+  "datum": "2026-12-23",
+  "index": "S&P 500",
+  "art": "aufgenommen",
+  "ticker": "LNG",
+  "name": "Cheniere Energy"
+ },
+ {
+  "datum": "2026-12-23",
+  "index": "S&P 500",
+  "art": "aufgenommen",
+  "ticker": "ROIV",
+  "name": "Roivant Sciences"
+ },
+ {
+  "datum": "2026-12-23",
+  "index": "S&P 500",
+  "art": "entfernt",
+  "ticker": "ARE",
+  "name": "Alexandria Real Estate Equities"
+ },
+ {
+  "datum": "2026-12-23",
+  "index": "S&P 500",
+  "art": "entfernt",
+  "ticker": "MOS",
+  "name": "Mosaic Company (The)"
+ },
+ {
   "datum": "2026-12-22",
   "index": "Nasdaq-100",
   "art": "aufgenommen",
